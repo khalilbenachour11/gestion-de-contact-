@@ -62,14 +62,15 @@ class _RegisterPageState extends State<RegisterPage> {
     return null;
   }
 
-  Future<void> _register() async {
-    if (!_formKey.currentState!.validate()) return;
+ Future<void> _register() async {
+  if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _loading = true);
+  setState(() => _loading = true);
 
-    final auth = Provider.of<AuthService>(context, listen: false);
-    final contactProvider = Provider.of<ContactProvider>(context, listen: false);
+  final auth = Provider.of<AuthService>(context, listen: false);
+  final contactProvider = Provider.of<ContactProvider>(context, listen: false);
 
+  try {
     final user = await auth.register(
       name: _name.text.trim(),
       email: _email.text.trim(),
@@ -77,19 +78,26 @@ class _RegisterPageState extends State<RegisterPage> {
       password: _password.text.trim(),
     );
 
+    if (!mounted || user == null) return;
+
+    await contactProvider.loadContacts(user.id);
+    Navigator.pushReplacementNamed(context, '/home');
+
+  } catch (e) {
     if (!mounted) return;
 
-    if (user != null) {
-      await contactProvider.loadContacts(user.id);
-      Navigator.pushReplacementNamed(context, '/home');
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Email already used")),
-      );
-    }
-
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          e.toString().replaceFirst('Exception: ', ''),
+        ),
+      ),
+    );
+  } finally {
     if (mounted) setState(() => _loading = false);
   }
+}
+
 
   @override
   Widget build(BuildContext context) {

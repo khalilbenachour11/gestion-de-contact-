@@ -17,16 +17,15 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _loading = false;
 
-  Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) {
-      return; // stop if form is invalid
-    }
+Future<void> _login() async {
+  if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _loading = true);
+  setState(() => _loading = true);
 
-    final auth = Provider.of<AuthService>(context, listen: false);
-    final contactProvider = Provider.of<ContactProvider>(context, listen: false);
+  final auth = Provider.of<AuthService>(context, listen: false);
+  final contactProvider = Provider.of<ContactProvider>(context, listen: false);
 
+  try {
     final user = await auth.login(
       email: _emailController.text.trim(),
       password: _passwordController.text.trim(),
@@ -34,17 +33,22 @@ class _LoginPageState extends State<LoginPage> {
 
     if (!mounted) return;
 
-    if (user != null) {
-      await contactProvider.loadContacts(user.id);
-      Navigator.pushReplacementNamed(context, '/home');
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Invalid email or password")),
-      );
-    }
+   if (user == null) return;
+await contactProvider.loadContacts(user.id);
 
+    Navigator.pushReplacementNamed(context, '/home');
+
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+    );
+  } finally {
     if (mounted) setState(() => _loading = false);
   }
+}
+
 
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {

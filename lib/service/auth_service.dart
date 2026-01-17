@@ -1,72 +1,62 @@
 import 'package:flutter/material.dart';
-import 'package:sqflite/sqflite.dart';
-import '../database/db_helper.dart';
 import '../models/user_model.dart';
+import 'api_service.dart';
 
 class AuthService with ChangeNotifier {
   UserModel? _currentUser;
   UserModel? get currentUser => _currentUser;
 
-  // REGISTER
+  // ================= REGISTER =================
   Future<UserModel?> register({
     required String name,
     required String email,
     required String phone,
     required String password,
   }) async {
-    final db = await DBHelper.instance.database;
-
     try {
-      final id = await db.insert('users', {
-        'name': name,
-        'email': email,
-        'phone': phone,
-        'password': password,
-      });
-
-      _currentUser = UserModel(
-        id: id,
+      final user = await ApiService.register(
         name: name,
         email: email,
         phone: phone,
+        password: password,
       );
-      notifyListeners();
-      return _currentUser;
+
+      if (user != null) {
+        _currentUser = user;
+        notifyListeners();
+      }
+
+      return user;
     } catch (e) {
-      print("REGISTER ERROR: $e");
+      debugPrint("REGISTER ERROR: $e");
       return null;
     }
   }
 
-  // LOGIN
+  // ================= LOGIN =================
   Future<UserModel?> login({
     required String email,
     required String password,
   }) async {
-    final db = await DBHelper.instance.database;
-
-    final rows = await db.query(
-      'users',
-      where: 'email = ? AND password = ?',
-      whereArgs: [email, password],
-    );
-
-    if (rows.isNotEmpty) {
-      final u = rows.first;
-      _currentUser = UserModel(
-        id: u['id'] as int,
-        name: u['name'] as String,
-        email: u['email'] as String,
-        phone: u['phone'] as String,
+    try {
+      final user = await ApiService.login(
+        email: email,
+        password: password,
       );
-      notifyListeners();
-      return _currentUser;
-    }
 
-    return null;
+      if (user != null) {
+        _currentUser = user;
+        notifyListeners();
+      }
+
+      return user;
+    } catch (e) {
+      debugPrint("LOGIN ERROR: $e");
+      return null;
+    }
   }
 
-  // LOGOUT
+  // ================= LOGOUT =================
   void logout() {
     _currentUser = null;
     notifyListeners();

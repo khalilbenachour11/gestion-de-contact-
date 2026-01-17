@@ -49,7 +49,18 @@ class _AddEditContactPageState extends State<AddEditContactPage> {
     setState(() => _loading = true);
 
     final provider = Provider.of<ContactProvider>(context, listen: false);
-    final userId = Provider.of<AuthService>(context, listen: false).currentUser!.id;
+    final auth =
+  Provider.of<AuthService>(context, listen: false);
+
+if (auth.currentUser == null) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text("User not logged in")),
+  );
+  return;
+}
+
+final userId = auth.currentUser!.id;
+
 
     final newContact = Contact(
       id: widget.contact?.id,
